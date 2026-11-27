@@ -1,0 +1,42 @@
+@layer ui-sdk;
+
+/* App tokens. Themes in themes.css override --accent and the surfaces per data-theme. */
+:root {
+  color-scheme: light dark;
+  --accent: #1697a6;
+  --accent-strong: #0e7480;
+  --on-accent: #ffffff;
+  --bg: light-dark(#f2f4f7, #0c0f14);
+  --surface: light-dark(#ffffff, #171b22);
+  --surface-2: light-dark(#eef1f5, #1f242d);
+  --text: light-dark(#111418, #eef1f5);
+  --text-2: light-dark(#4b5563, #a7b0bd);
+  --line: light-dark(#dde2e8, #2a313c);
+  --success: light-dark(#15803d, #4ade80);
+  --warning: light-dark(#b45309, #fbbf24);
+  --danger: light-dark(#b91c1c, #f87171);
+  --radius: 16px;
+  --tabbar-height: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --ui-background: var(--surface);
+  --ui-foreground: var(--text);
+  --ui-muted: var(--surface-2);
+  --ui-muted-foreground: var(--text-2);
+  --ui-border: var(--line);
+  --ui-input: light-dark(#9aa4b2, #566070);
+  --ui-primary: var(--accent);
+  --ui-primary-foreground: var(--on-accent);
+  --ui-ring: var(--accent);
+  --ui-radius: 12px;
+  --ui-font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-size: 15px;
+}
+
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}

@@ -1,0 +1,6 @@
+/* Theme palettes, chosen in Perfil > Personalización. Owned by screens/profile. */
+:root[data-theme="clasico"] {
+  --accent: light-dark(#0e7480, #2bb5c4);
+  --accent-strong: light-dark(#0a5d66, #5fd0dc);
+  --on-accent: light-dark(#ffffff, #04262a);
+}
