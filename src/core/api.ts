@@ -1,5 +1,6 @@
 import { request, type HttpResponse } from "./http"
 import { readToken, sealPassword } from "./crypto"
+import { plainText } from "./richtext"
 import {
   epoch,
   flag,
@@ -86,11 +87,16 @@ export class EminusAPI {
     this.token = token
   }
 
-  async get(path: string, options: { base?: string; missingIsEmpty?: boolean } = {}): Promise<unknown> {
+  async get(
+    path: string,
+    options: { base?: string; missingIsEmpty?: boolean; allowsEmptyBody?: boolean } = {},
+  ): Promise<unknown> {
+    if (!this.token || /\s/.test(this.token)) throw new EminusError("signedOut")
     const run = () =>
       request({
         url: (options.base ?? NEW_API) + path,
         headers: { Authorization: `Bearer ${this.token}`, Accept: "application/json" },
+        responseType: "text",
       })
     let res: HttpResponse
     try {
@@ -109,13 +115,21 @@ export class EminusAPI {
     if (res.status === 401) throw new EminusError("signedOut")
     if (res.status === 403) throw new EminusError("forbidden")
     if (res.status === 404 && options.missingIsEmpty) {
-      const body = res.data as Row | null
-      if (num(body?.codigo) === 404 && str(body?.salida) === "No se encontraron actividades") return { contenido: [] }
+      const body = parseMaybeJSON(res.data)
+      if (isRow(body) && num(body.codigo) === 404 && str(body.salida) === "No se encontraron actividades") {
+        return { contenido: [] }
+      }
     }
     if (res.status < 200 || res.status >= 300) throw new EminusError("http", res.status)
+    if (res.data == null) {
+      if (options.allowsEmptyBody) return null
+      throw new EminusError("invalid")
+    }
     if (typeof res.data === "string") {
+      const clean = stripBOM(res.data)
+      if (options.allowsEmptyBody && !clean.trim()) return null
       try {
-        return JSON.parse(res.data)
+        return JSON.parse(clean)
       } catch {
         throw new EminusError("invalid")
       }
@@ -123,23 +137,40 @@ export class EminusAPI {
     return res.data
   }
 
-  legacy(path: string) {
-    return this.get(path, { base: LEGACY_API })
+  legacy(path: string, options: { allowsEmptyBody?: boolean } = {}) {
+    return this.get(path, { base: LEGACY_API, ...options })
   }
 
-  async post(path: string, body: unknown, base = NEW_API): Promise<unknown> {
-    let res: HttpResponse
-    try {
-      res = await request({
+  async post(
+    path: string,
+    body: unknown,
+    options: string | { base?: string; allowsNonJSON?: boolean } = NEW_API,
+  ): Promise<unknown> {
+    if (!this.token || /\s/.test(this.token)) throw new EminusError("signedOut")
+    const base = typeof options === "string" ? options : (options.base ?? NEW_API)
+    const allowsNonJSON = typeof options === "string" ? false : !!options.allowsNonJSON
+    const run = () =>
+      request({
         url: base + path,
         method: "POST",
         headers: { Authorization: `Bearer ${this.token}`, Accept: "application/json", "Content-Type": "application/json" },
         data: body,
+        responseType: "text",
       })
+    let res: HttpResponse
+    try {
+      res = await run()
+      if (res.status === 401 && this.onUnauthorized) {
+        const renewed = await this.onUnauthorized()
+        if (renewed) {
+          this.token = renewed
+          res = await run()
+        }
+      }
     } catch {
       throw new EminusError("network")
     }
-    return checkWrite(res)
+    return checkWrite(res, allowsNonJSON)
   }
 
   async courses(): Promise<Course[]> {
@@ -208,13 +239,14 @@ export class EminusAPI {
   }
 
   async activityContent(activity: Pick<Activity, "courseID" | "remoteID">): Promise<ActivityContent> {
+    if (!identifier(activity.courseID) || !identifier(activity.remoteID)) throw new EminusError("invalid")
     const json = await this.get(`/Activity/getActividadEstudiante/${activity.courseID}/${activity.remoteID}`)
     let raw: Row | undefined
     try {
       raw = rows(json)[0]
     } catch {
-      const o = json as Row
-      raw = (o?.contenido as Row) ?? (o?.descripcion != null ? o : undefined)
+      const o = isRow(json) ? json : undefined
+      raw = (o && isRow(o.contenido) ? o.contenido : undefined) ?? (o && (o.descripcion != null || o.idActividad != null) ? o : undefined)
     }
     if (!raw) throw new EminusError("invalid")
     return {
@@ -222,78 +254,175 @@ export class EminusAPI {
       attachments: files(raw, activity.courseID, activity.remoteID),
       teamID: identifier(raw.idEquipo) ?? "0",
       rubricID: identifier(raw.idRubricaUtilizada) ?? "0",
+      isTeamActivity: flag(raw.porEquipos),
     }
   }
 
   async delivery(activity: Pick<Activity, "courseID" | "remoteID">): Promise<Delivery> {
     const content = await this.activityContent(activity)
-    const empty: Delivery = { id: "0", teamID: content.teamID, text: "", feedback: "", files: [], reviewFiles: [] }
-    let json: unknown
+    const empty: Delivery = {
+      id: "0",
+      teamID: content.teamID,
+      rubricID: content.rubricID,
+      isTeamActivity: content.isTeamActivity,
+      text: "",
+      feedback: "",
+      files: [],
+      reviewFiles: [],
+    }
+    const legacy = usesLegacyDeliveryAPI(empty)
+    const activityPath = `${activity.courseID}/${activity.remoteID}`
+    const path = legacy
+      ? `/Actividad/getActUsuarioMiRevision/${activityPath}/0`
+      : `/Activity/getActUsuarioMiRevision/${activityPath}/${content.teamID}/${content.rubricID}`
+    let response: unknown
     try {
-      json = await this.get(
-        `/Activity/getActUsuarioMiRevision/${activity.courseID}/${activity.remoteID}/${content.teamID}/${content.rubricID}`,
-      )
+      response = await this.get(path, { base: legacy ? LEGACY_API : NEW_API, allowsEmptyBody: legacy })
     } catch (error) {
-      if (error instanceof EminusError && error.status === 404) return empty
+      if (!legacy && error instanceof EminusError && error.status === 404) return empty
       throw error
     }
-    const o = (json as Row)?.contenido
-    const raw = (Array.isArray(o) ? o[0] : o) as Row | undefined
-    if (!raw) return empty
+    const root = isRow(response) ? response : undefined
+    const status = num(root?.codigo)
+    if (status != null && status >= 400) throw new EminusError("http", status)
+    const payload = root && "contenido" in root ? root.contenido : response
+    if (payload == null || (Array.isArray(payload) && payload.length === 0)) return empty
+    const candidate = Array.isArray(payload) ? payload[0] : payload
+    if (!isRow(candidate)) throw new EminusError("invalid")
+    if (Object.keys(candidate).length === 0) return empty
+    if (legacy && !deliveryKeys.some((k) => candidate[k] !== undefined)) throw new EminusError("invalid")
+
+    const id = identifier(candidate.idActividadEntrega ?? candidate.idActividadEntregas) ?? "0"
+    const date = str(candidate.fechaEntrega)
+    const state = num(candidate.idEstado ?? candidate.estadoEntrega)
+    let submitted = state != null ? state > 0 : undefined
+    if (submitted === undefined && date && !date.startsWith("0001")) submitted = true
+    const text = str(candidate.descEntrega ?? candidate.texto)
+    const feedback = str(candidate.descRevision)
+    const revisedDate = str(candidate.fechaRevision)
+    const reviewed =
+      (!!revisedDate && !revisedDate.startsWith("0001")) ||
+      !!plainText(feedback).trim() ||
+      identifier(candidate.idActividadRevision) != null
+    const rawGrade = num(candidate.calificacion)
+    const grade = rawGrade != null && (reviewed || rawGrade !== 0) ? rawGrade : undefined
+    const reviewWithoutAttachments = Object.fromEntries(
+      Object.entries(candidate).filter(([key]) => key !== "archivosEntregaConTamano"),
+    )
     return {
-      id: identifier(raw.idActividadEntrega ?? raw.idActividadEntregas) ?? "0",
-      teamID: content.teamID,
-      text: str(raw.descEntrega ?? raw.texto),
-      feedback: str(raw.descRevision),
-      grade: num(raw.calificacion),
-      files: files({ archivosEntregaConTamano: raw.archivosEntregaConTamano }, activity.courseID, activity.remoteID),
-      reviewFiles: files({ archivosRevisionConTamano: raw.archivosRevisionConTamano }, activity.courseID, activity.remoteID),
+      ...empty,
+      id,
+      submitted,
+      text,
+      feedback,
+      grade,
+      files: files({ archivosEntregaConTamano: candidate.archivosEntregaConTamano }, activity.courseID, activity.remoteID, legacy),
+      reviewFiles: files(reviewWithoutAttachments, activity.courseID, activity.remoteID, legacy),
     }
+  }
+
+  async createDelivery(activity: Pick<Activity, "courseID" | "remoteID">): Promise<string> {
+    const payload = deliveryIDs(activity, { id: "0", teamID: "0" })
+    const json = await this.post("/Actividad/InsertaActividadEntrega", payload, { base: LEGACY_API })
+    const root = isRow(json) ? json : undefined
+    let row: Row | undefined
+    try {
+      row = rows(json)[0]
+    } catch {
+      row = (root && isRow(root.contenido) ? root.contenido : undefined) ?? root
+    }
+    const id = identifier(row?.salida ?? row?.idActividadEntrega)
+    if (!id) throw new EminusError("invalid")
+    return id
   }
 
   async saveDelivery(
     activity: Pick<Activity, "courseID" | "remoteID">,
-    delivery: Pick<Delivery, "id" | "teamID">,
+    delivery: Pick<Delivery, "id" | "teamID" | "isTeamActivity">,
     text: string,
     draft: boolean,
+    hasAttachments = false,
   ): Promise<string> {
-    const json = (await this.post("/Activity/InsertaActividadEntrega", {
-      idActividad: Number(activity.remoteID),
-      idCurso: Number(activity.courseID),
-      idEquipo: Number(delivery.teamID) || 0,
-      idActividadEntrega: Number(delivery.id) || 0,
-      texto: plainTextToHTML(text),
+    const ids = deliveryIDs(activity, delivery)
+    const html = plainTextToHTML(text)
+    if (usesLegacyDeliveryAPI(delivery)) {
+      if (!identifier(delivery.id)) throw new EminusError("invalid")
+      await this.post(
+        "/Actividad/InsertaActividadEntrega",
+        {
+          ...ids,
+          texto: html,
+          fechaEntrega: null,
+          tieneAdjuntos: hasAttachments ? 1 : 0,
+          visible: draft ? 3 : 1,
+        },
+        { base: LEGACY_API, allowsNonJSON: true },
+      )
+      return delivery.id
+    }
+    const json = await this.post("/Activity/InsertaActividadEntrega", {
+      ...ids,
+      texto: html,
       esBorrador: draft ? 1 : 0,
-      visible: true,
-    })) as Row
-    const answer = (json?.respuestaFechaEntrega as Row) ?? json
-    const state = num(answer?.estado)
-    if (state != null && state !== 200 && state !== 201) throw new EminusError("http", state)
-    return identifier(answer?.salida) ?? delivery.id
+      visible: 1,
+      tieneAdjuntos: 0,
+      idEstado: 0,
+      fechaEntrega: new Date().toISOString(),
+    })
+    const root = isRow(json) ? json : {}
+    const answer = isRow(root.respuestaFechaEntrega) ? root.respuestaFechaEntrega : root
+    const state = num(answer.estado)
+    const id = identifier(answer.salida) ?? identifier(delivery.id)
+    if ((state !== 200 && state !== 201) || !id) throw new EminusError("invalid")
+    return id
   }
 
   async upload(
     activity: Pick<Activity, "courseID" | "remoteID">,
-    deliveryID: string,
+    delivery: Pick<Delivery, "id" | "teamID" | "isTeamActivity">,
     file: { name: string; type: string; data: Blob },
   ): Promise<void> {
-    if (file.data.size > 25 * 1024 * 1024) throw new Error("El archivo supera 25 MB.")
-    const form = new FormData()
-    form.append("files", file.data, file.name.replace(/["\r\n]/g, "_"))
-    const query = `idCurso=${activity.courseID}&idActividad=${activity.remoteID}&idActividadEntregas=${deliveryID}`
-    let res: HttpResponse
-    try {
-      res = await request({
-        url: `${NEW_API}/Activity/adjuntarEntrega?${query}`,
+    if (!this.token || /\s/.test(this.token)) throw new EminusError("signedOut")
+    if (!identifier(delivery.id) || !identifier(activity.courseID) || !identifier(activity.remoteID)) {
+      throw new EminusError("invalid")
+    }
+    if (file.data.size > 25_000_000) throw new Error("El archivo supera el límite de 25 MB.")
+    const legacy = usesLegacyDeliveryAPI(delivery)
+    const safeFileName = file.name.replace(/["\r\n]/g, "_")
+    const blob = legacy
+      ? new Blob([file.data], { type: "application/octet-stream" })
+      : file.data.type
+        ? file.data
+        : new Blob([file.data], { type: file.type || "application/octet-stream" })
+    const query = `idCurso=${activity.courseID}&idActividad=${activity.remoteID}&idActividadEntregas=${delivery.id}`
+    const base = legacy ? LEGACY_API : NEW_API
+    const controller = legacy ? "actividad" : "Activity"
+    const run = () => {
+      const form = new FormData()
+      form.append(legacy ? "file" : "files", blob, safeFileName)
+      return request({
+        url: `${base}/${controller}/adjuntarEntrega?${query}`,
         method: "POST",
         headers: { Authorization: `Bearer ${this.token}`, Accept: "application/json" },
         data: form,
+        responseType: "text",
         timeout: 120_000,
       })
+    }
+    let res: HttpResponse
+    try {
+      res = await run()
+      if (res.status === 401 && this.onUnauthorized) {
+        const renewed = await this.onUnauthorized()
+        if (renewed) {
+          this.token = renewed
+          res = await run()
+        }
+      }
     } catch {
       throw new EminusError("network")
     }
-    checkWrite(res)
+    checkWrite(res, legacy)
   }
 
   async profile(): Promise<Profile> {
@@ -397,6 +526,9 @@ export class EminusAPI {
 export interface Delivery {
   id: string
   teamID: string
+  rubricID: string
+  isTeamActivity: boolean
+  submitted?: boolean
   text: string
   feedback: string
   grade?: number
@@ -404,20 +536,79 @@ export interface Delivery {
   reviewFiles: CampusFile[]
 }
 
-function checkWrite(res: HttpResponse): unknown {
+export function usesLegacyDeliveryAPI(delivery: Pick<Delivery, "teamID"> & { isTeamActivity?: boolean }): boolean {
+  return !delivery.isTeamActivity && delivery.teamID === "0"
+}
+
+const deliveryKeys = [
+  "idActividadEntrega",
+  "idActividadEntregas",
+  "idEstado",
+  "estadoEntrega",
+  "descEntrega",
+  "texto",
+  "fechaEntrega",
+  "archivosEntregaConTamano",
+  "descRevision",
+  "calificacion",
+]
+
+function stripBOM(text: string): string {
+  return text.replace(/^\uFEFF+/, "")
+}
+
+function isRow(value: unknown): value is Row {
+  return !!value && typeof value === "object" && !Array.isArray(value)
+}
+
+function parseMaybeJSON(data: unknown): unknown {
+  if (typeof data !== "string") return data
+  const clean = stripBOM(data)
+  if (!clean.trim()) return null
+  try {
+    return JSON.parse(clean)
+  } catch {
+    return data
+  }
+}
+
+function deliveryIDs(
+  activity: Pick<Activity, "courseID" | "remoteID">,
+  delivery: Pick<Delivery, "id" | "teamID">,
+): { idActividad: number; idCurso: number; idEquipo: number; idActividadEntrega: number } {
+  const course = identifier(activity.courseID)
+  const remote = identifier(activity.remoteID)
+  if (!course || !remote) throw new EminusError("invalid")
+  return {
+    idActividad: Number(remote),
+    idCurso: Number(course),
+    idEquipo: Number(delivery.teamID) || 0,
+    idActividadEntrega: Number(delivery.id) || 0,
+  }
+}
+
+function checkWrite(res: HttpResponse, allowsNonJSON = false): unknown {
   if (res.status === 401) throw new EminusError("signedOut")
   if (res.status < 200 || res.status >= 300) throw new EminusError("http", res.status)
+  const contentType = (res.headers["content-type"] ?? "").toLowerCase()
+  const isHTML = contentType.includes("text/html")
   let data = res.data
+  if (data == null) return {}
   if (typeof data === "string") {
+    const clean = stripBOM(data)
+    if (!clean.trim()) return {}
     try {
-      data = JSON.parse(data)
+      data = JSON.parse(clean)
     } catch {
-      /* plain text answer */
+      if (allowsNonJSON && !isHTML) return null
+      throw new EminusError("invalid")
     }
   }
-  const o = data as Row | null
-  const code = num(o?.codigo) ?? num(o?.estado)
-  if (code != null && code >= 400) throw new EminusError("http", code)
+  const first = Array.isArray(data) ? data[0] : data
+  if (isRow(first)) {
+    const code = num(first.codigo ?? first.estado)
+    if (code != null && code >= 400) throw new EminusError("http", code)
+  }
   return data
 }
 
@@ -436,12 +627,13 @@ const fileKeys = [
   "archivos",
 ]
 
-export function files(row: Row, course?: string, activity?: string): CampusFile[] {
+export function files(row: Row, course?: string, activity?: string, legacyDelivery = false): CampusFile[] {
   const out: CampusFile[] = []
   for (const key of fileKeys) {
     const list = row[key]
     if (!Array.isArray(list)) continue
     for (const raw of list as Row[]) {
+      if (!isRow(raw)) continue
       const name = str(raw.nombreOriginal ?? raw.nombreArchivo ?? raw.nombre ?? raw.fileName)
       const size = num(raw.tamano ?? raw.tamanio ?? raw.size)
       const c = course ?? identifier(raw.idCurso ?? row.idCurso)
@@ -456,6 +648,22 @@ export function files(row: Row, course?: string, activity?: string): CampusFile[
       if (message && messageFile) {
         out.push({ id: messageFile, name, size, url: `${LEGACY_API}/centromensajes/descargaCentroMensajesArchivo/${message}/${messageFile}` })
         continue
+      }
+      if (legacyDelivery && course && activity) {
+        if (key === "archivosEntregaConTamano") {
+          const deliveryFile = identifier(raw.idArchivosEntregas ?? raw.idArchivoEntrega ?? raw.idArchivo)
+          if (deliveryFile) {
+            out.push({ id: deliveryFile, name, size, url: `${LEGACY_API}/actividad/descargaEntregaArchivo/${course}/${activity}/${deliveryFile}` })
+            continue
+          }
+        }
+        if (key === "archivosRevisionConTamano") {
+          const reviewFile = identifier(raw.idArchivoActividadRevision ?? raw.idArchivosActividadesRevision ?? raw.idArchivo)
+          if (reviewFile) {
+            out.push({ id: reviewFile, name, size, url: `${LEGACY_API}/actividad/descargaArchivoActRevision/${course}/${activity}/${reviewFile}` })
+            continue
+          }
+        }
       }
       const activityFile = identifier(raw.idArchivosActividades ?? raw.idArchivosEntregas ?? raw.idArchivoActividadRevision)
       if (c && activity && activityFile) {

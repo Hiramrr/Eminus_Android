@@ -1,3 +1,5 @@
+import { SystemBars, SystemBarsStyle } from "@capacitor/core"
+import { isNative } from "../core/http"
 import { prefs } from "../core/storage"
 
 // The Personalization screen (screens/profile) owns the theme list and writes this value.
@@ -17,6 +19,13 @@ export function setAppearance(settings: AppearanceSettings) {
   root.dataset.theme = settings.theme
   if (settings.scheme === "system") delete root.dataset.scheme
   else root.dataset.scheme = settings.scheme
+
+  if (isNative) {
+    const style = settings.scheme === "dark" || (settings.theme === "oled" && settings.scheme !== "light")
+      ? SystemBarsStyle.Dark
+      : settings.scheme === "light" ? SystemBarsStyle.Light : SystemBarsStyle.Default
+    void SystemBars.setStyle({ style }).catch(() => {})
+  }
 }
 
 export async function applyAppearance() {

@@ -3,34 +3,39 @@
 /* App tokens. Themes in themes.css override --accent and the surfaces per data-theme. */
 :root {
   color-scheme: light dark;
-  --accent: #1697a6;
-  --accent-strong: #0e7480;
+  --accent: #0e7480;
+  --accent-strong: #0a5d66;
   --on-accent: #ffffff;
-  --bg: light-dark(#f2f4f7, #0c0f14);
-  --surface: light-dark(#ffffff, #171b22);
-  --surface-2: light-dark(#eef1f5, #1f242d);
-  --text: light-dark(#111418, #eef1f5);
-  --text-2: light-dark(#4b5563, #a7b0bd);
-  --line: light-dark(#dde2e8, #2a313c);
-  --success: light-dark(#15803d, #4ade80);
-  --warning: light-dark(#b45309, #fbbf24);
-  --danger: light-dark(#b91c1c, #f87171);
-  --radius: 16px;
+  --bg: light-dark(#f2f3f6, #101319);
+  --surface: light-dark(#ffffff, #1b2028);
+  --surface-2: light-dark(#e8ecf2, #202734);
+  --text: light-dark(#0f172a, #f1f5f9);
+  --text-2: light-dark(#526074, #acb7c8);
+  --line: light-dark(rgba(15, 23, 42, 0.08), rgba(248, 250, 252, 0.09));
+  --shadow-card: 0 1px 2px light-dark(#17253c0a, #0003);
+  --shadow-float: 0 5px 18px light-dark(#17253c1a, #0006);
+  --success: light-dark(#16713b, #75de9d);
+  --warning: light-dark(#8c540e, #fbbf24);
+  --danger: light-dark(#b42328, #ff8889);
+  --radius: 18px;
   --tabbar-height: 64px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 
   --ui-background: var(--surface);
   --ui-foreground: var(--text);
   --ui-muted: var(--surface-2);
   --ui-muted-foreground: var(--text-2);
   --ui-border: var(--line);
-  --ui-input: light-dark(#9aa4b2, #566070);
+  --ui-input: light-dark(rgba(15, 23, 42, 0.16), rgba(248, 250, 252, 0.18));
   --ui-primary: var(--accent);
+  --ui-shadow: var(--shadow-float);
   --ui-primary-foreground: var(--on-accent);
   --ui-ring: var(--accent);
-  --ui-radius: 12px;
-  --ui-font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-radius: 14px;
+  --ui-font-sans: system-ui, "Roboto", sans-serif;
   --ui-font-size: 15px;
 }
 

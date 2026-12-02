@@ -6,10 +6,17 @@ const config: CapacitorConfig = {
   webDir: "dist",
   android: {
     allowMixedContent: false,
+    // The bundle targets Chrome 80 (see vite.config.ts). Older WebViews get a page explaining how to update it.
+    minWebViewVersion: 80,
+  },
+  server: {
+    errorPath: "actualizar-webview.html",
   },
   plugins: {
+    SystemBars: { insetsHandling: "css" },
     CapacitorHttp: { enabled: false },
     CapacitorCookies: { enabled: true },
+    LocalNotifications: { iconColor: "#1F5EFF" },
   },
 }
 

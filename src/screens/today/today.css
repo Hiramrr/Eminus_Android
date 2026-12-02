@@ -1,0 +1,324 @@
+.today-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-inline: 2px;
+}
+
+.today-greeting {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.today-updated {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.today-summary {
+  flex: none;
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.summary-cell,
+[data-slot="button"].summary-cell {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 10px;
+  min-width: 0;
+  white-space: normal;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.summary-cell + .summary-cell {
+  border-inline-start: 1px solid var(--line);
+}
+
+[data-slot="button"].summary-cell:active {
+  background: var(--surface-2);
+}
+
+.summary-value {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-value[data-zero] {
+  color: var(--text-2);
+}
+
+.summary-value[data-urgent] {
+  color: var(--danger);
+}
+
+.summary-title {
+  font-size: 12.5px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* Vibrant course-colored next deadline hero matching iOS */
+[data-slot="button"].next-due {
+  position: relative;
+  overflow: hidden;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 20px;
+  border: none;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--mark) 66%, #081323);
+  color: #ffffff;
+  text-align: start;
+  font: inherit;
+  white-space: normal;
+  transition: transform 140ms ease;
+}
+
+[data-slot="button"].next-due:active {
+  transform: scale(0.985);
+}
+
+[data-slot="button"].next-due > *:not(.next-due-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.next-due-watermark {
+  position: absolute;
+  right: -12px;
+  bottom: -18px;
+  color: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  z-index: 0;
+  display: flex;
+}
+
+.next-due-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.next-due-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+  max-width: 90%;
+}
+
+.next-due-course {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.next-due-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.next-due-footer > strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.next-due-footer > span {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+}
+
+/* MiUV classes card on Today */
+.today-classes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.today-classes-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.today-classes-title h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.today-classes-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: none;
+  background: color-mix(in srgb, #0e7480 15%, var(--surface));
+  color: light-dark(#0e7480, #2dd4bf);
+}
+
+.today-classes-badge[data-size="lg"] {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+[data-slot="button"].today-cred-btn {
+  min-height: 44px;
+  height: auto;
+  padding: 0 12px;
+  gap: 6px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, #0e7480 14%, var(--surface));
+  color: light-dark(#0a5d66, #5eead4);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+[data-slot="button"].today-classes-body {
+  width: 100%;
+  height: auto;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: normal;
+}
+
+.today-classes-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.today-class-item {
+  display: flex;
+  align-items: stretch;
+  gap: 11px;
+}
+
+.today-class-bar {
+  width: 4px;
+  border-radius: 999px;
+  background: var(--class-tint, var(--accent));
+  flex: none;
+}
+
+.today-class-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.today-class-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.today-class-detail {
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.today-classes-extra {
+  font-size: 13px;
+  font-weight: 600;
+  color: light-dark(#0e7480, #2dd4bf);
+}
+
+.today-classes-chevron {
+  color: color-mix(in srgb, var(--text-2) 65%, transparent);
+  display: inline-flex;
+  flex: none;
+}
+
+[data-slot="button"].today-miuv-connect {
+  width: 100%;
+  height: auto;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, #0e7480 22%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, #0e7480 10%, var(--surface));
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: normal;
+}
+
+[data-slot="button"].today-miuv-connect:active {
+  background: color-mix(in srgb, #0e7480 16%, var(--surface));
+}
+
+.today-miuv-connect-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.today-miuv-connect-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.today-miuv-connect-copy span {
+  font-size: 13px;
+  color: var(--text-2);
+}

@@ -41,6 +41,7 @@ export interface ActivityContent {
   attachments: CampusFile[]
   teamID: string
   rubricID: string
+  isTeamActivity: boolean
 }
 
 export interface Profile {

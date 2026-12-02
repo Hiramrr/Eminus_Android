@@ -6,8 +6,8 @@ import { useNav } from "../app/nav"
 import { parseHTML, type Block } from "../core/richtext"
 import { openExternal, openFile } from "../core/files"
 import { formatSize, initials } from "../core/format"
-import { courseColor, courseIcon, courseTitle, type CampusFile, type Course } from "../core/models"
-import { campus } from "../core/store"
+import { courseColor, courseIcon, courseTitle, titleCase, type CampusFile, type Course } from "../core/models"
+import { campus, useCampus } from "../core/store"
 
 export function Screen({
   title,
@@ -172,10 +172,23 @@ export function CourseLabel({ course }: { course?: Course }) {
 
 export function Person({ name, photo, size = 40 }: { name: string; photo?: string; size?: number }) {
   return (
-    <Avatar className="avatar" style={{ width: size, height: size }}>
+    <Avatar className="avatar" aria-label={name} style={{ width: size, height: size }}>
       {photo && <AvatarImage src={photo} alt={name} />}
       <AvatarFallback>{initials(name)}</AvatarFallback>
     </Avatar>
+  )
+}
+
+export function ProfileButton({ onClick }: { onClick: () => void }) {
+  const state = useCampus()
+  const raw = [state.profile?.firstName, state.profile?.lastNames].filter(Boolean).join(" ").trim()
+  const name = raw ? titleCase(raw) : state.username || "Perfil"
+  return (
+    <Button aria-label="Perfil" className="profile-avatar-btn" onClick={onClick}>
+      <span className="profile-avatar-circle" aria-hidden="true">
+        {state.profile?.photoURL ? <img src={state.profile.photoURL} alt="" /> : initials(name)}
+      </span>
+    </Button>
   )
 }
 

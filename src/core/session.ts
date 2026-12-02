@@ -28,6 +28,12 @@ export class Session {
     return !!this.password
   }
 
+  retainedCredentials(account: string): { user: string; password: string } | undefined {
+    if (this.grant && this.account === account && this.username && this.password) {
+      return { user: this.username, password: this.password }
+    }
+  }
+
   async restore(): Promise<boolean> {
     const saved = await secure.get<Saved>(KEY)
     if (!saved?.grant?.token) return false

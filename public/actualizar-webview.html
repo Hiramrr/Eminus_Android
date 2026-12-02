@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'" />
+    <title>Eminus</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        padding: 48px 20px 32px;
+        font-family: system-ui, -apple-system, Roboto, sans-serif;
+        background: #f2f3f6;
+        color: #0f172a;
+        line-height: 1.5;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #101319;
+          color: #f1f5f9;
+        }
+        .card {
+          background: #1b2028 !important;
+        }
+        .muted {
+          color: #94a3b8 !important;
+        }
+      }
+      .card {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 24px 20px;
+        border-radius: 20px;
+        background: #ffffff;
+      }
+      img {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 16px 0 8px;
+      }
+      ol {
+        padding-left: 20px;
+      }
+      li {
+        margin: 6px 0;
+      }
+      .muted {
+        color: #526074;
+        font-size: 15px;
+      }
+      a.button {
+        display: block;
+        margin-top: 20px;
+        padding: 14px 18px;
+        border-radius: 999px;
+        background: #0e7480;
+        color: #ffffff;
+        text-align: center;
+        font-weight: 600;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img src="/app-icon.png" alt="" />
+      <h1>Eminus no pudo abrirse</h1>
+      <p>
+        Tu teléfono tiene una versión antigua de <strong>Android System WebView</strong>, el componente que la app usa
+        para mostrar sus pantallas.
+      </p>
+      <ol>
+        <li>Abre Play Store y busca «Android System WebView».</li>
+        <li>Pulsa «Actualizar». Si aparece Google Chrome con actualización pendiente, actualízalo también.</li>
+        <li>Cierra Eminus por completo y vuelve a abrirla.</li>
+      </ol>
+      <a class="button" href="https://play.google.com/store/apps/details?id=com.google.android.webview">Abrir en Play Store</a>
+      <p class="muted">Si ya lo actualizaste y sigue apareciendo este mensaje, revisa tu conexión y vuelve a abrir la app.</p>
+    </div>
+  </body>
+</html>

@@ -4,6 +4,8 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
 import { Toast, ToastDescription, ToastRegion, ToastTitle } from "@ui-sdk/react/toast"
 import { NavContext, type Navigation, type Route, type Tab } from "./nav"
 import { screens } from "./registry"
+import { notifications, useNotifications } from "../core/notifications"
+import { share, useShare } from "../core/share"
 import { campus, useCampus } from "../core/store"
 import { applyAppearance } from "./appearance"
 import { LoginScreen } from "../screens/login/LoginScreen"
@@ -11,9 +13,9 @@ import { Icon } from "../ui/Icon"
 import { Empty, Loading, Screen } from "../ui/kit"
 
 const tabs: { id: Tab; label: string; icon: string }[] = [
-  { id: "today", label: "Hoy", icon: "today" },
+  { id: "today", label: "Hoy", icon: "sun" },
   { id: "activities", label: "Actividades", icon: "checklist" },
-  { id: "courses", label: "Cursos", icon: "book" },
+  { id: "courses", label: "Cursos", icon: "courses" },
   { id: "grades", label: "Calificaciones", icon: "grades" },
   { id: "miuv", label: "MiUV", icon: "id" },
 ]
@@ -53,7 +55,9 @@ function Main() {
   const [tab, setTab] = useState<Tab>("today")
   const [stacks, setStacks] = useState<Stacks>(rootStacks)
   const state = useRef({ tab, stacks })
-  state.current = { tab, stacks }
+  useEffect(() => {
+    state.current = { tab, stacks }
+  }, [tab, stacks])
 
   const update = useCallback((fn: (stack: Route[]) => Route[], target?: Tab) => {
     const t = target ?? state.current.tab
@@ -74,6 +78,24 @@ function Main() {
     [tab, update],
   )
 
+  const pendingTarget = useNotifications().pendingTarget
+
+  useEffect(() => {
+    if (!pendingTarget) return
+    const target = notifications.consumeTarget()
+    if (!target) return
+    nav.selectTab(target.tab, { screen: target.screen, params: target.params })
+  }, [pendingTarget, nav])
+
+  // A file shared from another app opens "Compartir en Eminus" once, also after signing in.
+  const shared = useShare()
+  const sharedBatch = shared.pending?.id
+  useEffect(() => {
+    if (!sharedBatch || shared.opened === sharedBatch) return
+    share.markOpened(sharedBatch)
+    nav.selectTab("activities", { screen: "share", params: { batch: sharedBatch } })
+  }, [sharedBatch, shared.opened, nav])
+
   useEffect(() => {
     const handle = CapApp.addListener("backButton", () => {
       const { tab: current, stacks: all } = state.current
@@ -88,11 +110,6 @@ function Main() {
 
   return (
     <Tabs className="app-tabs" value={tab} onValueChange={(v) => v && setTab(v as Tab)}>
-      {tabs.map((t) => (
-        <TabsPanel key={t.id} value={t.id} className="tab-panel">
-          <TabStack tab={t.id} stack={stacks[t.id]} nav={nav} />
-        </TabsPanel>
-      ))}
       <TabsList aria-label="Secciones" className="tab-bar">
         {tabs.map((t) => (
           <TabsTab
@@ -103,11 +120,18 @@ function Main() {
               if (t.id === tab && stacks[t.id].length > 1) update((s) => s.slice(0, 1), t.id)
             }}
           >
-            <Icon name={t.icon} />
-            <span>{t.label}</span>
+            <span className="tab-bar-pill" aria-hidden="true">
+              <Icon name={t.icon} size={21} strokeWidth={t.id === tab ? 2.2 : 1.85} />
+            </span>
+            <span className="tab-bar-label">{t.label}</span>
           </TabsTab>
         ))}
       </TabsList>
+      {tabs.map((t) => (
+        <TabsPanel key={t.id} value={t.id} className="tab-panel">
+          <TabStack tab={t.id} stack={stacks[t.id]} nav={nav} />
+        </TabsPanel>
+      ))}
     </Tabs>
   )
 }
@@ -116,6 +140,8 @@ export function App() {
   const status = useCampus().status
   useEffect(() => {
     void applyAppearance()
+    void notifications.init()
+    share.init()
     const demo = new URLSearchParams(location.search).has("demo")
     void campus.start(demo)
   }, [])

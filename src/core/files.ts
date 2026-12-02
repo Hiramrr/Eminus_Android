@@ -59,8 +59,8 @@ export async function fetchFile(file: CampusFile): Promise<Blob> {
   let blob: Blob
   if (res.data instanceof Blob) blob = res.data
   else if (typeof res.data === "string") {
-    // CapacitorHttp returns blob responses as base64 text.
-    const bytes = Uint8Array.from(atob(res.data), (c) => c.charCodeAt(0))
+    // CapacitorHttp returns blob responses as base64 text (Android Base64.DEFAULT includes line breaks).
+    const bytes = Uint8Array.from(atob(res.data.replace(/\s+/g, "")), (c) => c.charCodeAt(0))
     blob = new Blob([bytes], { type: mimeType(file.name) })
   } else throw new Error(`Eminus no entregó «${file.name}».`)
   if (blob.size >= LIMIT) throw new Error(`«${file.name}» supera el límite de 50 MB.`)

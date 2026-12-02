@@ -1,6 +1,80 @@
-/* Theme palettes, chosen in Perfil > Personalización. Owned by screens/profile. */
 :root[data-theme="clasico"] {
   --accent: light-dark(#0e7480, #2bb5c4);
   --accent-strong: light-dark(#0a5d66, #5fd0dc);
   --on-accent: light-dark(#ffffff, #04262a);
+}
+
+:root[data-theme="medianoche"] {
+  --accent: light-dark(#4c49cc, #8c8aff);
+  --accent-strong: light-dark(#3b38b0, #aba9ff);
+  --on-accent: light-dark(#ffffff, #0b0a24);
+  --bg: light-dark(#f2f3fa, #090b15);
+  --surface: light-dark(#ffffff, #141726);
+  --surface-2: light-dark(#e9ebf7, #1d2136);
+  --line: light-dark(#d8dcf0, #2b314d);
+}
+
+:root[data-theme="bosque"] {
+  --accent: light-dark(#1d7a42, #3dc474);
+  --accent-strong: light-dark(#156134, #68d895);
+  --on-accent: light-dark(#ffffff, #052010);
+  --bg: light-dark(#f2f6f3, #0a100d);
+  --surface: light-dark(#ffffff, #141d18);
+  --surface-2: light-dark(#e8f0eb, #1c2822);
+  --line: light-dark(#d4e2d9, #28382f);
+}
+
+:root[data-theme="atardecer"] {
+  --accent: light-dark(#c03a1c, #ff7a59);
+  --accent-strong: light-dark(#9e2d14, #ff9c82);
+  --on-accent: light-dark(#ffffff, #240903);
+  --bg: light-dark(#faf4f2, #120d0c);
+  --surface: light-dark(#ffffff, #1d1615);
+  --surface-2: light-dark(#f5ebe8, #281f1d);
+  --line: light-dark(#e9d8d3, #3a2d2a);
+}
+
+:root[data-theme="oceano"] {
+  --accent: light-dark(#086f8f, #32b4da);
+  --accent-strong: light-dark(#065973, #66ccf0);
+  --on-accent: light-dark(#ffffff, #041d26);
+  --bg: light-dark(#f0f6f9, #080f14);
+  --surface: light-dark(#ffffff, #121c24);
+  --surface-2: light-dark(#e5f0f5, #1a2833);
+  --line: light-dark(#d1e2eb, #263847);
+}
+
+:root[data-theme="sakura"] {
+  --accent: light-dark(#b83363, #f27ea7);
+  --accent-strong: light-dark(#96264f, #f8a1c0);
+  --on-accent: light-dark(#ffffff, #260814);
+  --bg: light-dark(#faf3f6, #120c10);
+  --surface: light-dark(#ffffff, #1e151a);
+  --surface-2: light-dark(#f5e8ee, #291d24);
+  --line: light-dark(#e8d4de, #3a2a33);
+}
+
+:root[data-theme="grafito"] {
+  --accent: light-dark(#474e5c, #a6aebf);
+  --accent-strong: light-dark(#343944, #c4cbd9);
+  --on-accent: light-dark(#ffffff, #111318);
+  --bg: light-dark(#f3f4f6, #0d0e12);
+  --surface: light-dark(#ffffff, #181a20);
+  --surface-2: light-dark(#e8eaef, #21242c);
+  --line: light-dark(#d7dbe3, #2f333e);
+}
+
+:root[data-theme="oled"] {
+  --accent: light-dark(#8228b5, #cf7dff);
+  --accent-strong: light-dark(#691d94, #dfa6ff);
+  --on-accent: light-dark(#ffffff, #180524);
+  --bg: light-dark(#f6f3f9, #000000);
+  --surface: light-dark(#ffffff, #0e0e12);
+  --surface-2: light-dark(#ede7f4, #191921);
+  --line: light-dark(#ded4ea, #2a2a36);
+}
+
+/* OLED defaults to pure black unless the user explicitly chose light mode. */
+:root[data-theme="oled"]:not([data-scheme="light"]) {
+  color-scheme: dark;
 }
